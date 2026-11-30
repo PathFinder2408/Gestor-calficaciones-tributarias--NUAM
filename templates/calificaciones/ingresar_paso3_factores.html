@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{% if modo_edicion %}Modificar #{{ calificacion_edicion.id_calificacion }} - Paso 3{% else %}Ingresar calificación - Paso 3{% endif %} - nuam{% endblock %}
+{% block content %}
+<div class="card">
+  <ol class="stepper" aria-label="Pasos del formulario">
+    <li class="stepper-item done">
+      <span class="stepper-num">1</span>
+      <span>Paso 1: Datos del evento</span>
+    </li>
+    <li class="stepper-item {% if evento.tipo_ingreso == 'MONTOS' %}done{% endif %}">
+      <span class="stepper-num">2</span>
+      <span>Paso 2: Montos DJ 1948</span>
+    </li>
+    <li class="stepper-item active" aria-current="step">
+      <span class="stepper-num">3</span>
+      <span>Paso 3: Revisión de factores</span>
+    </li>
+  </ol>
+
+  <h1>{% if modo_edicion %}Modificar calificación #{{ calificacion_edicion.id_calificacion }} - Paso 3: Factores{% else %}Ingresar calificación - Paso 3: Revisión de factores (8 decimales){% endif %}</h1>
+  <p style="color:var(--color-texto-sec); font-size:0.88rem; margin-bottom:14px;">
+    Evento: <strong>{{ evento.ejercicio }} / {{ evento.mercado }} / {{ evento.instrumento }} / Secuencia {{ evento.secuencia }}</strong>
+    {% if denominador_coma %} | Suma montos 8 a 19: <strong class="mono">$ {{ denominador_coma }}</strong>{% endif %}.<br />
+    Revise los factores antes de guardar. La suma de las columnas 8 a 19 no puede superar <strong>1,00000000</strong>.
+  </p>
+
+  {% if error_paso3 %}
+  <div class="alert alert-error" role="alert">
+    <div><strong>No se pudo guardar:</strong> {{ error_paso3 }}</div>
+  </div>
+  {% endif %}
+
+  {% if alerta_redondeo %}
+  <div class="alert alert-warning" role="alert">
+    <div><strong>Atención:</strong> {{ alerta_redondeo }}</div>
+  </div>
+  {% endif %}
+
+  <div id="caja-suma-factores" class="alert {% if excede_uno %}alert-error{% else %}alert-success{% endif %}" role="status">
+    <div>
+      <strong>Suma factores 8 a 19:</strong>
+      <span id="valor-suma-8-19" class="mono" style="font-size:1rem; font-weight:700;">{{ suma_vista_coma }}</span>
+      <span id="estado-suma-texto" style="margin-left:8px;">
+        {% if excede_uno %}(Supera el máximo permitido de 1,00000000){% else %}(Válida, menor o igual a 1,00000000){% endif %}
+      </span>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_post_paso3 }}" novalidate>
+    {% csrf_token %}
+
+    <h2>Columnas 8 a 19 (Entre 0 y 1, suma total &le; 1,00000000)</h2>
+    <div class="cols-grid">
+      {% for item in campos_base %}
+      <div class="col-box col-base">
+        <label for="id_f{{ item.col }}">Factor F{{ item.col }}</label>
+        <input
+          type="text"
+          id="id_f{{ item.col }}"
+          name="f{{ item.col }}"
+          value="{{ item.valor }}"
+          class="input-factor-base"
+        />
+      </div>
+      {% endfor %}
+    </div>
+
+    <h2>Columnas 20 a 37 (Créditos e incrementos, 8 decimales)</h2>
+    <div class="cols-grid">
+      {% for item in campos_creditos %}
+      <div class="col-box">
+        <label for="id_f{{ item.col }}">Factor F{{ item.col }}</label>
+        <input
+          type="text"
+          id="id_f{{ item.col }}"
+          name="f{{ item.col }}"
+          value="{{ item.valor }}"
+        />
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:18px;">
+      <a href="{{ url_volver_anterior }}" class="btn btn-secondary">Volver</a>
+      <button type="submit" class="btn btn-primary">
+        {% if modo_edicion %}Guardar cambios{% else %}Guardar calificación{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  (function () {
+    const ESCALA = 100000000;
+    const inputs = document.querySelectorAll('.input-factor-base');
+    const caja = document.getElementById('caja-suma-factores');
+    const spanValor = document.getElementById('valor-suma-8-19');
+    const spanEstado = document.getElementById('estado-suma-texto');
+
+    function actualizarSumaFactores() {
+      let unidades = 0;
+      let invalido = false;
+      inputs.forEach(function (el) {
+        const txt = (el.value || '0').trim().replace(',', '.');
+        const num = Number(txt);
+        if (isNaN(num)) {
+          invalido = true;
+        } else {
+          unidades += Math.round(num * ESCALA);
+        }
+      });
+      if (invalido) {
+        spanValor.textContent = 'Formato inválido';
+        caja.className = 'alert alert-error';
+        spanEstado.textContent = '(Verifique que todos los factores sean numéricos)';
+        return;
+      }
+      const entero = Math.floor(Math.abs(unidades) / ESCALA);
+      const frac = String(Math.abs(unidades) % ESCALA).padStart(8, '0');
+      const signo = unidades < 0 ? '-' : '';
+      spanValor.textContent = signo + entero + ',' + frac;
+      if (unidades > ESCALA || unidades < 0) {
+        caja.className = 'alert alert-error';
+        spanEstado.textContent = '(Supera el máximo permitido de 1,00000000)';
+      } else {
+        caja.className = 'alert alert-success';
+        spanEstado.textContent = '(Válida, menor o igual a 1,00000000)';
+      }
+    }
+
+    inputs.forEach(function (el) { el.addEventListener('input', actualizarSumaFactores); });
+  })();
+</script>
+{% endblock %}

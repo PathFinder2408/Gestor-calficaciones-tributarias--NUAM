@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Mantenedor de Calificaciones Tributarias - nuam{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px;">
+    <div>
+      <h1>Mantenedor de calificaciones tributarias</h1>
+      <small style="color:var(--color-texto-sec);">
+        Corredora: <strong>{{ user.perfil.corredor.razon_social }}</strong>. Las calificaciones propias (<span class="badge badge-corredor">CORREDOR</span>) prevalecen sobre las oficiales (<span class="badge badge-bolsa">BOLSA</span>).
+      </small>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="{% url 'ingresar_paso1' %}?reiniciar=1" class="btn btn-primary">Ingresar calificación</a>
+      <a href="{% url 'carga_masiva' %}" class="btn btn-secondary">Carga masiva CSV</a>
+    </div>
+  </div>
+
+  {% if form_filtros.errors %}
+  <div class="alert alert-error" role="alert">
+    <div>
+      <strong>Filtros inválidos:</strong>
+      {% for field, errors in form_filtros.errors.items %}
+        {% for err in errors %}{{ err }} {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <form method="get" action="{% url 'mantenedor' %}" aria-label="Filtros de búsqueda" style="background:#F8FAFC; border:1px solid var(--color-borde); border-radius:8px; padding:14px 16px; margin-bottom:16px;">
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div class="form-group">
+        <label for="id_mercado">Mercado</label>
+        <select id="id_mercado" name="mercado" class="{% if form_filtros.mercado.errors %}is-invalid{% endif %}">
+          {% for val, label in form_filtros.fields.mercado.choices %}
+            <option value="{{ val }}" {% if form_filtros.mercado.value|default:'' == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="id_origen">Origen</label>
+        <select id="id_origen" name="origen" class="{% if form_filtros.origen.errors %}is-invalid{% endif %}">
+          {% for val, label in form_filtros.fields.origen.choices %}
+            <option value="{{ val }}" {% if form_filtros.origen.value|default:'' == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="id_ejercicio">Ejercicio comercial</label>
+        <input
+          type="number"
+          id="id_ejercicio"
+          name="ejercicio"
+          min="2000"
+          max="2100"
+          list="lista-ejercicios"
+          placeholder="Todos (ej. 2025)"
+          value="{{ form_filtros.ejercicio.value|default:'' }}"
+          class="{% if form_filtros.ejercicio.errors %}is-invalid{% endif %}"
+        />
+        <datalist id="lista-ejercicios">
+          {% for ej in ejercicios_sugeridos %}
+            <option value="{{ ej }}"></option>
+          {% endfor %}
+        </datalist>
+      </div>
+
+      <div class="form-group">
+        <label for="id_instrumento">Instrumento</label>
+        <input
+          type="text"
+          id="id_instrumento"
+          name="instrumento"
+          maxlength="40"
+          placeholder="Ej. BANCO-ANDINO"
+          value="{{ form_filtros.instrumento.value|default:'' }}"
+        />
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <span style="font-size:0.82rem; color:var(--color-texto-sec);">
+        Mostrando <strong>{{ filas|length }}</strong> de <strong>{{ total_resultados }}</strong> registro(s).
+      </span>
+      <div style="display:flex; gap:8px;">
+        <a href="{% url 'mantenedor' %}" class="btn btn-secondary btn-sm">Limpiar</a>
+        <button type="submit" class="btn btn-primary btn-sm">Buscar</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="table-scroll" role="region" aria-label="Tabla de calificaciones y factores 8 a 37" tabindex="0">
+    <table class="tabla-factores">
+      <thead>
+        <tr>
+          <th class="sticky-col-1">Ejer.</th>
+          <th class="sticky-col-2">Instrumento</th>
+          <th class="sticky-col-3" style="text-align:right;">Secuencia</th>
+          <th>Mercado</th>
+          <th>Origen</th>
+          <th>Fuente</th>
+          <th>Fecha pago</th>
+          <th style="text-align:right;">Div.</th>
+          <th style="text-align:right;">Valor hist.</th>
+          <th style="text-align:right;">Suma F8-F19</th>
+          <th>Últ. modif.</th>
+          <th>Acciones</th>
+          {% for col in columnas_dj %}
+            <th style="text-align:right;">F{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in filas %}
+        <tr class="{% if item.calificacion.origen == 'CORREDOR' %}fila-corredor{% endif %}">
+          <td class="sticky-col-1 mono">{{ item.calificacion.evento.ejercicio }}</td>
+          <td class="sticky-col-2"><strong>{{ item.calificacion.evento.instrumento }}</strong></td>
+          <td class="sticky-col-3 num-right">{{ item.calificacion.evento.secuencia }}</td>
+          <td class="mono">{{ item.calificacion.evento.mercado }}</td>
+          <td>
+            <span class="badge {% if item.calificacion.origen == 'CORREDOR' %}badge-corredor{% else %}badge-bolsa{% endif %}">
+              {{ item.calificacion.origen }}
+            </span>
+          </td>
+          <td class="mono" style="font-size:0.76rem;">{{ item.calificacion.fuente_ingreso }}</td>
+          <td class="mono" style="white-space:nowrap;">{{ item.calificacion.evento.fecha_pago|date:"d-m-Y" }}</td>
+          <td class="num-right">{{ item.calificacion.evento.numero_dividendo }}</td>
+          <td class="num-right">{{ item.valor_historico_coma }}</td>
+          <td class="num-right"><strong>{{ item.suma_8_19_coma }}</strong></td>
+          <td class="mono" style="white-space:nowrap; font-size:0.76rem;">{{ item.calificacion.fecha_ultima_modificacion|date:"d-m-Y H:i" }}</td>
+          <td style="white-space:nowrap;">
+            <div style="display:inline-flex; gap:5px; align-items:center;">
+              <a href="{% url 'detalle_calificacion' item.calificacion.id_calificacion %}" class="btn btn-secondary btn-sm">Detalle</a>
+              {% if item.calificacion.origen == 'CORREDOR' %}
+                <a href="{% url 'modificar_paso1' item.calificacion.id_calificacion %}" class="btn btn-secondary btn-sm">Modificar</a>
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm btn-abrir-eliminar"
+                  data-url="{% url 'eliminar_calificacion' item.calificacion.id_calificacion %}"
+                  data-resumen="{{ item.calificacion.evento.ejercicio }} / {{ item.calificacion.evento.mercado }} / {{ item.calificacion.evento.instrumento }} (Sec. {{ item.calificacion.evento.secuencia }})"
+                >
+                  Eliminar
+                </button>
+              {% else %}
+                <span style="font-size:0.75rem; color:#64748B;">Solo lectura</span>
+              {% endif %}
+            </div>
+          </td>
+          {% for fc in item.factores_celdas %}
+            <td class="num-right {% if fc.activo %}factor-activo{% else %}factor-cero{% endif %}">{{ fc.texto }}</td>
+          {% endfor %}
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="42" style="text-align:center; padding:28px 16px; color:#475569; font-weight:600;">
+            No se encontraron registros para los filtros seleccionados
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <div class="pagination-bar" aria-label="Paginación">
+    <span>Página <strong>{{ page_obj.number }}</strong> de <strong>{{ page_obj.paginator.num_pages }}</strong></span>
+    <div style="display:flex; gap:8px;">
+      {% if page_obj.has_previous %}
+        <a class="btn btn-secondary btn-sm" href="?{% if querystring_sin_page %}{{ querystring_sin_page }}&{% endif %}page={{ page_obj.previous_page_number }}">Anterior</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a class="btn btn-secondary btn-sm" href="?{% if querystring_sin_page %}{{ querystring_sin_page }}&{% endif %}page={{ page_obj.next_page_number }}">Siguiente</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<dialog id="modal-confirmar-eliminar" style="border:1px solid #CBD5E1; border-radius:12px; padding:24px; max-width:480px; width:92%; box-shadow:0 12px 30px rgba(15,23,42,0.28);">
+  <h2 style="color:#991B1B; margin-top:0;">Confirmar eliminación</h2>
+  <p style="font-size:0.9rem; color:var(--color-texto);">
+    ¿Confirma eliminar la calificación del evento <strong id="texto-evento-eliminar" class="mono"></strong>?
+  </p>
+  <p style="font-size:0.83rem; color:var(--color-texto-sec);">
+    La calificación quedará inactiva con respaldo en el registro de auditoría. Si existe publicación oficial de la Bolsa para este evento, volverá a mostrarse en la tabla.
+  </p>
+  <form id="form-eliminar-modal" method="post" action="" style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+    {% csrf_token %}
+    <button type="button" id="btn-cancelar-modal" class="btn btn-secondary">Cancelar</button>
+    <button type="submit" class="btn btn-danger">Eliminar</button>
+  </form>
+</dialog>
+
+<script>
+  (function () {
+    const dialog = document.getElementById('modal-confirmar-eliminar');
+    const form = document.getElementById('form-eliminar-modal');
+    const spanResumen = document.getElementById('texto-evento-eliminar');
+    const btnCancelar = document.getElementById('btn-cancelar-modal');
+
+    document.querySelectorAll('.btn-abrir-eliminar').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        form.action = btn.getAttribute('data-url');
+        spanResumen.textContent = btn.getAttribute('data-resumen');
+        if (dialog && typeof dialog.showModal === 'function') {
+          dialog.showModal();
+        } else if (window.confirm('¿Confirma eliminar la calificación ' + spanResumen.textContent + '?')) {
+          form.submit();
+        }
+      });
+    });
+
+    if (btnCancelar && dialog) {
+      btnCancelar.addEventListener('click', function () { dialog.close(); });
+    }
+  })();
+</script>
+{% endblock %}

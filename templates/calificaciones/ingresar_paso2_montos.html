@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{% if modo_edicion %}Modificar #{{ calificacion_edicion.id_calificacion }} - Paso 2{% else %}Ingresar calificación - Paso 2{% endif %} - nuam{% endblock %}
+{% block content %}
+<div class="card">
+  <ol class="stepper" aria-label="Pasos del formulario">
+    <li class="stepper-item done">
+      <span class="stepper-num">1</span>
+      <span>Paso 1: Datos del evento</span>
+    </li>
+    <li class="stepper-item active" aria-current="step">
+      <span class="stepper-num">2</span>
+      <span>Paso 2: Montos DJ 1948</span>
+    </li>
+    <li class="stepper-item">
+      <span class="stepper-num">3</span>
+      <span>Paso 3: Revisión de factores</span>
+    </li>
+  </ol>
+
+  <h1>{% if modo_edicion %}Modificar calificación #{{ calificacion_edicion.id_calificacion }} - Paso 2: Montos{% else %}Ingresar calificación - Paso 2: Montos por columna (DJ 1948){% endif %}</h1>
+  <p style="color:var(--color-texto-sec); font-size:0.88rem; margin-bottom:14px;">
+    Evento: <strong>{{ evento.ejercicio }} / {{ evento.mercado }} / {{ evento.instrumento }} / Secuencia {{ evento.secuencia }}</strong> (Fecha pago: <span class="mono">{{ evento.fecha_pago }}</span>).<br />
+    Ingrese los montos correspondientes; las columnas que no aplican quedan en <strong>0</strong>.
+  </p>
+
+  {% if error_paso2 %}
+  <div class="alert alert-error" role="alert">
+    <div><strong>Error en montos:</strong> {{ error_paso2 }}</div>
+  </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_post_paso2 }}" novalidate>
+    {% csrf_token %}
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+      <h2>Columnas 8 a 19 (Base del cálculo, la suma debe ser mayor a 0)</h2>
+      <span id="resumen-base-montos" class="badge badge-corredor" style="font-size:0.82rem;">Suma 8 a 19: $ 0</span>
+    </div>
+
+    <div class="cols-grid">
+      {% for item in campos_base %}
+      <div class="col-box col-base">
+        <label for="id_c{{ item.col }}">Monto Columna {{ item.col }}</label>
+        <input
+          type="text"
+          id="id_c{{ item.col }}"
+          name="c{{ item.col }}"
+          value="{{ item.valor }}"
+          inputmode="decimal"
+          class="input-monto-base"
+        />
+      </div>
+      {% endfor %}
+    </div>
+
+    <h2>Columnas 20 a 37 (Créditos e incrementos)</h2>
+    <div class="cols-grid">
+      {% for item in campos_creditos %}
+      <div class="col-box">
+        <label for="id_c{{ item.col }}">Monto Columna {{ item.col }}</label>
+        <input
+          type="text"
+          id="id_c{{ item.col }}"
+          name="c{{ item.col }}"
+          value="{{ item.valor }}"
+          inputmode="decimal"
+        />
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:18px;">
+      <a href="{{ url_volver_paso1 }}" class="btn btn-secondary">Volver al Paso 1</a>
+      <button type="submit" class="btn btn-primary">Calcular factores</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  (function () {
+    const inputs = document.querySelectorAll('.input-monto-base');
+    const badge = document.getElementById('resumen-base-montos');
+    function actualizarSuma() {
+      let total = 0;
+      inputs.forEach(function (el) {
+        const num = parseFloat((el.value || '0').replace(',', '.'));
+        if (!isNaN(num) && num > 0) total += num;
+      });
+      badge.textContent = 'Suma 8 a 19: $ ' + total.toLocaleString('es-CL', { maximumFractionDigits: 2 });
+    }
+    inputs.forEach(function (el) { el.addEventListener('input', actualizarSuma); });
+    actualizarSuma();
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}Carga Masiva CSV - nuam{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+    <div>
+      <h1>Carga masiva de calificaciones (CSV)</h1>
+      <small style="color:var(--color-texto-sec);">
+        Corredora: <strong>{{ user.perfil.corredor.razon_social }}</strong> | Separador punto y coma (<code>;</code>) | Codificación <code>UTF-8</code> | Máx. 2 MB.
+      </small>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="{% url 'descargar_ejemplo_csv' %}" class="btn btn-secondary btn-sm">Descargar CSV de ejemplo</a>
+      <a href="{% url 'mantenedor' %}" class="btn btn-secondary btn-sm">Volver al Mantenedor</a>
+    </div>
+  </div>
+
+  <div style="background:#F8FAFC; border:1px solid var(--color-borde); border-radius:8px; padding:12px 14px; margin-bottom:16px; font-size:0.83rem; color:var(--color-texto-sec);">
+    <strong>Encabezados requeridos (39 columnas):</strong><br />
+    <code style="word-break:break-all;">tipo_carga;ejercicio;mercado;instrumento;fecha_pago;secuencia;numero_dividendo;valor_historico;descripcion;c8;c9;...;c37</code><br />
+    <span>Si un evento ya existe activo para su corredora, al cargar el archivo se actualiza sin duplicar.</span>
+  </div>
+
+  {% if error_estructura %}
+  <div class="alert alert-error" role="alert">
+    <div><strong>Archivo rechazado:</strong> {{ error_estructura }}</div>
+  </div>
+  {% endif %}
+
+  <form method="post" action="{% url 'carga_masiva' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="form-grid" style="align-items:end;">
+      <div class="form-group">
+        <label for="id_archivo_csv">Archivo CSV (.csv) *</label>
+        <input type="file" id="id_archivo_csv" name="archivo_csv" accept=".csv,text/csv" required />
+        {% for err in form.archivo_csv.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="id_modo_tipo_carga">Tipo de carga</label>
+        <select id="id_modo_tipo_carga" name="modo_tipo_carga">
+          {% for val, label in form.fields.modo_tipo_carga.choices %}
+            <option value="{{ val }}" {% if form.modo_tipo_carga.value|default:'SEGUN_ARCHIVO' == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Validar archivo</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if vista_previa and carga_actual %}
+<div class="card" style="border-top:5px solid {% if vista_previa.total_validas > 0 %}var(--color-primario){% else %}#991B1B{% endif %};">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+    <div>
+      <h2>Vista previa de carga #{{ carga_actual.id_carga }} - <span class="mono">{{ carga_actual.nombre_archivo }}</span></h2>
+      <small class="mono" style="color:var(--color-texto-sec);">SHA-256: {{ vista_previa.sha256 }}</small>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <span class="badge" style="background:var(--color-exito-bg); color:var(--color-exito-txt); border:1px solid var(--color-exito-borde); font-size:0.88rem; padding:6px 14px;">
+        {{ vista_previa.total_validas }} válida(s)
+      </span>
+      <span class="badge badge-error" style="font-size:0.88rem; padding:6px 14px;">
+        {{ vista_previa.total_errores }} con error
+      </span>
+    </div>
+  </div>
+
+  {% if vista_previa.total_errores > 0 and vista_previa.total_validas > 0 %}
+  <div class="alert alert-warning" role="status">
+    <div>
+      <strong>Filas con observaciones:</strong> Se detectaron <strong>{{ vista_previa.total_errores }} fila(s) con error</strong> que serán descartadas. Puede grabar las <strong>{{ vista_previa.total_validas }} fila(s) válida(s)</strong> o cancelar para revisar el archivo.
+    </div>
+  </div>
+  {% elif vista_previa.total_validas == 0 %}
+  <div class="alert alert-error" role="alert">
+    <div>
+      <strong>Carga rechazada:</strong> Ninguna fila cumplió las validaciones requeridas.
+    </div>
+  </div>
+  {% else %}
+  <div class="alert alert-success" role="status">
+    <div>
+      <strong>Archivo válido:</strong> Todas las filas ({{ vista_previa.total_validas }}) están listas para grabarse.
+    </div>
+  </div>
+  {% endif %}
+
+  {% if vista_previa.errores %}
+  <h2 style="color:#991B1B; margin-top:10px;">Filas con error ({{ vista_previa.total_errores }})</h2>
+  <div class="table-scroll" style="margin-bottom:18px;">
+    <table aria-label="Errores por fila">
+      <thead>
+        <tr>
+          <th style="width:90px;">Fila</th>
+          <th style="width:140px;">Columna</th>
+          <th>Motivo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for err in vista_previa.errores %}
+        <tr>
+          <td class="mono"><strong>Fila {{ err.fila }}</strong></td>
+          <td class="mono">{{ err.columna }}</td>
+          <td>{{ err.mensaje }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if vista_previa.filas_validas %}
+  <h2>Filas válidas ({{ vista_previa.total_validas }})</h2>
+  <div class="table-scroll" style="margin-bottom:18px;">
+    <table aria-label="Filas válidas">
+      <thead>
+        <tr>
+          <th>Fila</th>
+          <th>Tipo</th>
+          <th>Ejercicio</th>
+          <th>Mercado</th>
+          <th>Instrumento</th>
+          <th style="text-align:right;">Secuencia</th>
+          <th>Fecha pago</th>
+          <th style="text-align:right;">Suma F8-F19</th>
+          <th>Descripción</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fv in vista_previa.filas_validas %}
+        <tr>
+          <td class="mono">{{ fv.fila }}</td>
+          <td class="mono">{{ fv.tipo_carga }}</td>
+          <td class="mono">{{ fv.ejercicio }}</td>
+          <td class="mono">{{ fv.mercado }}</td>
+          <td><strong>{{ fv.instrumento }}</strong></td>
+          <td class="num-right">{{ fv.secuencia }}</td>
+          <td class="mono">{{ fv.fecha_pago|date:"d-m-Y" }}</td>
+          <td class="num-right"><strong>{{ fv.suma_8_19_coma }}</strong></td>
+          <td style="max-width:260px; word-break:break-word;">{{ fv.descripcion|default:"-" }}</td>
+          <td>
+            <span class="badge {% if fv.accion_esperada == 'Crear nueva' %}badge-corredor{% else %}badge-bolsa{% endif %}">
+              {{ fv.accion_esperada }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <form method="post" action="{% url 'confirmar_carga_masiva' carga_actual.id_carga %}" style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+    {% csrf_token %}
+    <input type="hidden" name="modo_tipo_carga" value="{{ modo_tipo_carga }}" />
+    <a href="{% url 'carga_masiva' %}" class="btn btn-secondary">Cancelar</a>
+    <button type="submit" class="btn btn-primary">Grabar {{ vista_previa.total_validas }} fila(s)</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Historial de cargas recientes</h2>
+  <div class="table-scroll">
+    <table aria-label="Historial de cargas">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Fecha y hora</th>
+          <th>Usuario</th>
+          <th>Archivo</th>
+          <th>SHA-256</th>
+          <th style="text-align:right;">Total</th>
+          <th style="text-align:right;">Válidas</th>
+          <th style="text-align:right;">Con error</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for hc in historial_cargas %}
+        <tr>
+          <td class="mono">#{{ hc.id_carga }}</td>
+          <td class="mono">{{ hc.fecha_hora|date:"d-m-Y H:i:s" }}</td>
+          <td class="mono">{{ hc.usuario.username }}</td>
+          <td>{{ hc.nombre_archivo }}</td>
+          <td class="mono" title="{{ hc.sha256 }}">{{ hc.sha256|slice:":12" }}...</td>
+          <td class="num-right">{{ hc.total_filas }}</td>
+          <td class="num-right">{{ hc.filas_validas }}</td>
+          <td class="num-right">{{ hc.filas_error }}</td>
+          <td>
+            <span class="badge {% if hc.estado == 'RECHAZADA' %}badge-error{% elif hc.estado == 'CONFIRMADA' or hc.estado == 'PARCIAL' %}badge-corredor{% else %}badge-bolsa{% endif %}">
+              {{ hc.estado }}
+            </span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9" style="text-align:center; padding:20px; color:#64748B;">
+            No hay cargas registradas para esta corredora.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

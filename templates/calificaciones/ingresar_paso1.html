@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}{% if modo_edicion %}Modificar calificación #{{ calificacion_edicion.id_calificacion }}{% else %}Ingresar calificación - Paso 1{% endif %} - nuam{% endblock %}
+{% block content %}
+<div class="card">
+  <ol class="stepper" aria-label="Pasos del formulario">
+    <li class="stepper-item active" aria-current="step">
+      <span class="stepper-num">1</span>
+      <span>Paso 1: Datos del evento</span>
+    </li>
+    <li class="stepper-item">
+      <span class="stepper-num">2</span>
+      <span>Paso 2: Montos DJ 1948</span>
+    </li>
+    <li class="stepper-item">
+      <span class="stepper-num">3</span>
+      <span>Paso 3: Revisión de factores</span>
+    </li>
+  </ol>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+    <div>
+      {% if modo_edicion %}
+        <h1>Modificar calificación #{{ calificacion_edicion.id_calificacion }} - Paso 1: Datos del evento</h1>
+        <small style="color:var(--color-texto-sec);">
+          Evento: <strong>{{ calificacion_edicion.evento.ejercicio }} / {{ calificacion_edicion.evento.mercado }} / {{ calificacion_edicion.evento.instrumento }} / Sec. {{ calificacion_edicion.evento.secuencia }}</strong>.
+        </small>
+      {% else %}
+        <h1>Ingresar calificación tributaria - Paso 1: Datos del evento</h1>
+        <small style="color:var(--color-texto-sec);">
+          Corredora: <strong>{{ user.perfil.corredor.razon_social }}</strong>. Complete los campos obligatorios (*) con secuencia mayor a <strong>10.000</strong>.
+        </small>
+      {% endif %}
+    </div>
+    {% if tiene_borrador and not modo_edicion %}
+      <a href="{% url 'ingresar_paso1' %}?reiniciar=1" class="btn btn-secondary btn-sm">Limpiar formulario</a>
+    {% endif %}
+  </div>
+
+  {% if form.non_field_errors %}
+  <div class="alert alert-error" role="alert">
+    <div>
+      {% for err in form.non_field_errors %}
+        <div><strong>Error:</strong> {{ err }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_post_paso1 }}" novalidate>
+    {% csrf_token %}
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="id_mercado">Mercado *</label>
+        <select id="id_mercado" name="mercado" {% if modo_edicion %}disabled{% else %}required{% endif %} class="{% if form.mercado.errors %}is-invalid{% endif %}">
+          {% for val, label in form.fields.mercado.choices %}
+            <option value="{{ val }}" {% if form.mercado.value|default:'' == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        {% if modo_edicion %}<input type="hidden" name="mercado" value="{{ form.mercado.value }}" />{% endif %}
+        {% for err in form.mercado.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="id_instrumento">Instrumento *</label>
+        <input
+          type="text"
+          id="id_instrumento"
+          name="instrumento"
+          maxlength="40"
+          placeholder="Ej. BANCO-ANDINO"
+          value="{{ form.instrumento.value|default:'' }}"
+          {% if modo_edicion %}readonly style="background:#F1F5F9;"{% else %}required{% endif %}
+          class="mono {% if form.instrumento.errors %}is-invalid{% endif %}"
+        />
+        {% for err in form.instrumento.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="id_ejercicio">Ejercicio comercial *</label>
+        <input
+          type="number"
+          id="id_ejercicio"
+          name="ejercicio"
+          min="2000"
+          max="2100"
+          value="{{ form.ejercicio.value|default:'2025' }}"
+          {% if modo_edicion %}readonly style="background:#F1F5F9;"{% else %}required{% endif %}
+          class="mono {% if form.ejercicio.errors %}is-invalid{% endif %}"
+        />
+        {% for err in form.ejercicio.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="id_secuencia">Secuencia (&gt; 10.000) *</label>
+        <input
+          type="number"
+          id="id_secuencia"
+          name="secuencia"
+          min="10001"
+          placeholder="Ej. 10001"
+          value="{{ form.secuencia.value|default:'' }}"
+          {% if modo_edicion %}readonly style="background:#F1F5F9;"{% else %}required{% endif %}
+          class="mono {% if form.secuencia.errors %}is-invalid{% endif %}"
+        />
+        {% for err in form.secuencia.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="id_fecha_pago">Fecha de pago *</label>
+        <input
+          type="date"
+          id="id_fecha_pago"
+          name="fecha_pago"
+          value="{{ form.fecha_pago.value|default:'' }}"
+          required
+          class="mono {% if form.fecha_pago.errors %}is-invalid{% endif %}"
+        />
+        {% for err in form.fecha_pago.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="id_numero_dividendo">Número de dividendo</label>
+        <input
+          type="number"
+          id="id_numero_dividendo"
+          name="numero_dividendo"
+          min="0"
+          value="{{ form.numero_dividendo.value|default:'0' }}"
+          class="mono {% if form.numero_dividendo.errors %}is-invalid{% endif %}"
+        />
+        {% for err in form.numero_dividendo.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="id_valor_historico">Valor histórico ($)</label>
+        <input
+          type="text"
+          id="id_valor_historico"
+          name="valor_historico"
+          placeholder="Ej. 48,50"
+          value="{{ form.valor_historico.value|default:'0,00' }}"
+          class="mono {% if form.valor_historico.errors %}is-invalid{% endif %}"
+        />
+        {% for err in form.valor_historico.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="id_factor_actualizacion">Factor de actualización</label>
+        <input
+          type="text"
+          id="id_factor_actualizacion"
+          name="factor_actualizacion"
+          value="{{ form.factor_actualizacion.value|default:'1,00000000' }}"
+          class="mono {% if form.factor_actualizacion.errors %}is-invalid{% endif %}"
+        />
+        {% for err in form.factor_actualizacion.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:14px;">
+      <label for="id_descripcion">Descripción</label>
+      <input
+        type="text"
+        id="id_descripcion"
+        name="descripcion"
+        maxlength="255"
+        placeholder="Ej. Dividendo definitivo N°290"
+        value="{{ form.descripcion.value|default:'' }}"
+      />
+      {% for err in form.descripcion.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:20px; align-items:center; background:#F8FAFC; border:1px solid var(--color-borde); border-radius:8px; padding:12px 16px; margin-bottom:18px;">
+      <div class="form-group" style="min-width:280px; flex:1;">
+        <label for="id_tipo_ingreso">Tipo de ingreso *</label>
+        <select id="id_tipo_ingreso" name="tipo_ingreso">
+          <option value="MONTOS" {% if form.tipo_ingreso.value|default:'MONTOS' == 'MONTOS' %}selected{% endif %}>
+            Por montos DJ 1948 (calcula automáticamente los 30 factores)
+          </option>
+          <option value="FACTORES" {% if form.tipo_ingreso.value == 'FACTORES' %}selected{% endif %}>
+            Por factores directos (ir directo al Paso 3)
+          </option>
+        </select>
+      </div>
+
+      <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; margin-top:16px;">
+        <input type="checkbox" name="es_isfut" value="1" {% if form.es_isfut.value %}checked{% endif %} />
+        <span>Acogido a ISFUT</span>
+      </label>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+      <a href="{{ url_cancelar_flujo }}" class="btn btn-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-primary">Continuar</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

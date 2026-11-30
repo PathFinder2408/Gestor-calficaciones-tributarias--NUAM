@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Registro de Auditoría - nuam{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Registro de auditoría</h1>
+
+  {% if es_admin %}
+  <div class="alert alert-warning">
+    <div>
+      <strong>Vista de Administrador:</strong> Solo se muestran los metadatos operativos de auditoría, sin acceso a los montos ni factores tributarios de las corredoras.
+    </div>
+  </div>
+  {% else %}
+  <div class="alert alert-success">
+    <div>
+      Mostrando el historial de cambios de <strong>{{ user.perfil.corredor.razon_social }}</strong>.
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="table-scroll">
+    <table aria-label="Bitácora de auditoría">
+      <thead>
+        <tr>
+          <th>ID Evento</th>
+          <th>Fecha y hora</th>
+          <th>Usuario</th>
+          <th>Acción</th>
+          <th>Fuente</th>
+          <th>Detalle</th>
+          {% if not es_admin %}
+            <th>Valor anterior / nuevo</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in eventos %}
+        <tr>
+          <td class="mono" style="font-size:0.78rem;">{{ ev.evento_uuid }}</td>
+          <td class="mono">{{ ev.creado_en|date:"d-m-Y H:i:s" }}</td>
+          <td class="mono">{{ ev.payload.nombre_usuario }}</td>
+          <td>
+            <span class="badge {% if ev.accion == 'ACCESO_DENEGADO' or ev.accion == 'ELIMINACION' %}badge-error{% else %}badge-corredor{% endif %}">
+              {{ ev.accion }}
+            </span>
+          </td>
+          <td>{{ ev.fuente }}</td>
+          <td>{{ ev.payload.detalle }}</td>
+          {% if not es_admin %}
+          <td class="mono" style="font-size:0.76rem; max-width:360px; word-break:break-word;">
+            {% if ev.payload.valor_anterior %}<div><strong>Antes:</strong> {{ ev.payload.valor_anterior }}</div>{% endif %}
+            {% if ev.payload.valor_nuevo %}<div><strong>Después:</strong> {{ ev.payload.valor_nuevo }}</div>{% endif %}
+            {% if not ev.payload.valor_anterior and not ev.payload.valor_nuevo %}-{% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="{% if es_admin %}6{% else %}7{% endif %}" style="text-align:center; padding:22px; color:#64748B;">
+            No se registran eventos de auditoría.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

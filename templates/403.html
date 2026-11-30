@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Acceso denegado (403) - nuam{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 620px; margin: 28px auto; border-top: 5px solid #991B1B;">
+  <div class="alert alert-error" role="alert">
+    <div>
+      <strong>Acceso denegado (HTTP 403)</strong><br />
+      {{ exception|default:"No cuenta con los permisos necesarios para ver o modificar este recurso." }}
+    </div>
+  </div>
+  <p style="color: var(--color-texto-sec); font-size: 0.9rem;">
+    Este intento de acceso quedó registrado en la bitácora de auditoría del sistema.
+  </p>
+  <div style="margin-top: 16px;">
+    {% if user.is_authenticated and user.perfil.rol == 'ADMINISTRADOR' %}
+      <a href="{% url 'usuarios_roles' %}" class="btn btn-primary">Volver a Usuarios y roles</a>
+    {% elif user.is_authenticated %}
+      <a href="{% url 'mantenedor' %}" class="btn btn-primary">Volver al Mantenedor</a>
+    {% else %}
+      <a href="{% url 'login' %}" class="btn btn-primary">Ir a Iniciar sesión</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 315 68" width="315" height="68" role="img" aria-label="nuam">
+  <defs>
+    <linearGradient id="nuamAccentLight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5A36"/>
+      <stop offset="100%" stop-color="#D92B0F"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(4, 8)">
+    <rect x="0" y="0" width="52" height="52" rx="14" fill="#0F172A"/>
+    <path d="M14 36 C14 21, 26 14, 38 16" fill="none" stroke="url(#nuamAccentLight)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M16 38 C24 38, 34 31, 38 20" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.95"/>
+    <circle cx="38" cy="16" r="4.5" fill="#FF5A36"/>
+    <circle cx="15" cy="37" r="3.5" fill="#38BDF8"/>
+  </g>
+  <text x="68" y="42" font-family="'Inter', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="38" font-weight="800" letter-spacing="-1.5" fill="#0F172A">nuam</text>
+  <circle cx="169" cy="36" r="4.5" fill="#E03114"/>
+  <text x="70" y="58" font-family="'Inter', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" letter-spacing="1.8" fill="#475569">EXCHANGE · SANTIAGO · LIMA · BOGOTÁ</text>
+</svg>

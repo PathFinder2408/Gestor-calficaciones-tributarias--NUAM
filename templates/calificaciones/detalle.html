@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Detalle Calificación #{{ calificacion.id_calificacion }} - nuam{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+    <div>
+      <h1>Calificación #{{ calificacion.id_calificacion }} - {{ calificacion.evento.instrumento }} (Sec. {{ calificacion.evento.secuencia }})</h1>
+      <small style="color:var(--color-texto-sec);">
+        Ejercicio {{ calificacion.evento.ejercicio }} | Mercado {{ calificacion.evento.mercado }} |
+        Origen: <span class="badge {% if calificacion.origen == 'CORREDOR' %}badge-corredor{% else %}badge-bolsa{% endif %}">{{ calificacion.origen }}</span> |
+        Fuente: <strong class="mono">{{ calificacion.fuente_ingreso }}</strong> |
+        Última modificación: <strong class="mono">{{ calificacion.fecha_ultima_modificacion|date:"d-m-Y H:i:s" }}</strong>
+      </small>
+      {% if calificacion.evento.descripcion %}
+        <div style="margin-top:6px; font-size:0.86rem; color:var(--color-texto-sec);">
+          <strong>Descripción:</strong> {{ calificacion.evento.descripcion }}
+        </div>
+      {% endif %}
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      {% if calificacion.origen == 'CORREDOR' %}
+        <a href="{% url 'modificar_paso1' calificacion.id_calificacion %}" class="btn btn-primary">Modificar</a>
+        <form method="post" action="{% url 'eliminar_calificacion' calificacion.id_calificacion %}" onsubmit="return confirm('¿Confirma eliminar esta calificación?');" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger">Eliminar</button>
+        </form>
+      {% endif %}
+      <a href="{% url 'mantenedor' %}" class="btn btn-secondary">Volver al mantenedor</a>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table aria-label="Factores 8 a 37">
+      <thead>
+        <tr>
+          <th>Columna DJ 1948</th>
+          <th>Tramo</th>
+          <th style="text-align:right;">Factor (8 decimales)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in factores %}
+        <tr>
+          <td class="mono"><strong>F{{ f.numero_columna }}</strong></td>
+          <td>{% if f.numero_columna <= 19 %}Columnas 8 a 19 (suma &le; 1){% else %}Columnas 20 a 37 (créditos / otros){% endif %}</td>
+          <td class="num-right {% if f.valor > 0 %}factor-activo{% else %}factor-cero{% endif %}">{{ f.valor_coma }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

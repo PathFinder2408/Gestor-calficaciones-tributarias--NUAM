@@ -1,0 +1,55 @@
+{
+  "coleccion": "log_auditoria",
+  "base_datos": "nuam_auditoria",
+  "estrategia_sincronizacion": {
+    "tabla_origen_postgresql": "outbox_log",
+    "comando_reintento_django": "python manage.py procesar_outbox --limite 100",
+    "operacion_idempotente": "update_one({'_id': evento_uuid}, {'$setOnInsert': payload}, upsert=True)"
+  },
+  "rol_minimo_privilegio": {
+    "role": "rol_app_auditoria_nuam",
+    "privileges": [
+      {
+        "resource": { "db": "nuam_auditoria", "collection": "log_auditoria" },
+        "actions": ["insert", "find", "update"]
+      }
+    ],
+    "restriccion": "Sin permisos remove ni dropCollection para preservar inmutabilidad del historial."
+  },
+  "validator_jsonSchema": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "required": [
+        "_id",
+        "usuario_id",
+        "nombre_usuario",
+        "accion",
+        "entidad",
+        "fecha_hora",
+        "fuente",
+        "detalle"
+      ],
+      "properties": {
+        "_id": { "bsonType": "string", "description": "Identificador unico idempotente generado en outbox_log.evento_uuid" },
+        "calificacion_id": { "bsonType": ["int", "long", "null"] },
+        "usuario_id": { "bsonType": ["int", "long"] },
+        "nombre_usuario": { "bsonType": "string" },
+        "corredor_id": { "bsonType": ["int", "long", "null"] },
+        "accion": {
+          "enum": ["INGRESO", "MODIFICACION", "ELIMINACION", "CARGA", "ACCESO_DENEGADO", "LOGIN_FALLIDO", "DESBLOQUEO"]
+        },
+        "entidad": { "bsonType": "string" },
+        "fecha_hora": { "bsonType": "string" },
+        "fuente": { "enum": ["MANUAL", "ARCHIVO", "SISTEMA"] },
+        "detalle": { "bsonType": "string" },
+        "valor_anterior": { "bsonType": ["object", "null"] },
+        "valor_nuevo": { "bsonType": ["object", "null"] }
+      }
+    }
+  },
+  "indices": [
+    { "key": { "corredor_id": 1, "fecha_hora": -1 }, "name": "idx_log_corredor_fecha" },
+    { "key": { "accion": 1, "fecha_hora": -1 }, "name": "idx_log_accion_fecha" },
+    { "key": { "calificacion_id": 1, "fecha_hora": -1 }, "name": "idx_log_calificacion_fecha" }
+  ]
+}

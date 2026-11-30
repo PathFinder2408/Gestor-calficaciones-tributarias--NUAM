@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Usuarios y Roles - nuam{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Gestión de usuarios y roles</h1>
+  <p style="color: var(--color-texto-sec); font-size: 0.9rem;">
+    El perfil <strong>ADMINISTRADOR</strong> gestiona cuentas y desbloqueos, sin acceso a calificaciones tributarias.
+  </p>
+
+  <div class="table-scroll">
+    <table aria-label="Listado de usuarios">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Nombre completo</th>
+          <th>Rol</th>
+          <th>Corredora</th>
+          <th>Intentos fallidos</th>
+          <th>Estado</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in perfiles %}
+        <tr>
+          <td class="mono"><strong>{{ p.user.username }}</strong></td>
+          <td>{{ p.user.get_full_name|default:"-" }}</td>
+          <td>
+            <span class="badge {% if p.rol == 'CORREDOR' %}badge-corredor{% else %}badge-bolsa{% endif %}">
+              {{ p.rol }}
+            </span>
+          </td>
+          <td>{{ p.corredor.razon_social|default:"Sin corredora (Administración)" }}</td>
+          <td class="mono">{{ p.intentos_fallidos }} / 5</td>
+          <td>
+            {% if p.bloqueado_hasta and p.bloqueado_hasta > ahora %}
+              <span class="badge badge-error">Bloqueado hasta {{ p.bloqueado_hasta|date:"H:i" }}</span>
+            {% elif p.user.is_active %}
+              <span class="badge badge-bolsa">Activo</span>
+            {% else %}
+              <span class="badge badge-error">Inactivo</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if p.intentos_fallidos > 0 or p.bloqueado_hasta %}
+            <form method="post" action="{% url 'desbloquear_usuario' p.id %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-secondary btn-sm">Restablecer bloqueo</button>
+            </form>
+            {% else %}
+              <span style="color:#64748B; font-size:0.8rem;">Sin bloqueo</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

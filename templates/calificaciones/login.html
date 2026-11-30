@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Iniciar sesión - nuam{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 480px; margin: 20px auto; border-top: 5px solid var(--color-primario);">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid var(--color-borde);">
+    <img src="{% static 'img/logo_nuam_light.svg' %}" alt="nuam" style="height:40px; width:auto;" />
+    <span style="background:#0F172A; color:#FFFFFF; font-size:0.74rem; font-weight:700; padding:4px 10px; border-radius:999px;">
+      Portal Corredoras
+    </span>
+  </div>
+
+  <h1>Iniciar sesión</h1>
+  <p style="color: var(--color-texto-sec); font-size: 0.88rem; margin-bottom: 16px;">
+    Ingrese su usuario y contraseña. La sesión se cierra tras <strong>30 minutos</strong> de inactividad y la cuenta se bloquea por <strong>15 minutos</strong> al quinto intento fallido.
+  </p>
+
+  {% if error_login %}
+  <div class="alert alert-error" role="alert">
+    <div><strong>Atención:</strong> {{ error_login }}</div>
+  </div>
+  {% endif %}
+
+  <form method="post" action="{% url 'login' %}">
+    {% csrf_token %}
+    {% if next_url %}
+      <input type="hidden" name="next" value="{{ next_url }}" />
+    {% endif %}
+    <div class="form-group" style="margin-bottom: 14px;">
+      <label for="id_username">Nombre de usuario *</label>
+      <input type="text" id="id_username" name="username" value="{{ username_previo }}" required autocomplete="username" autofocus />
+    </div>
+    <div class="form-group" style="margin-bottom: 18px;">
+      <label for="id_password">Contraseña *</label>
+      <input type="password" id="id_password" name="password" required autocomplete="current-password" />
+    </div>
+    <button type="submit" class="btn btn-primary" style="width: 100%;">Ingresar</button>
+  </form>
+
+  {% if mostrar_cuentas_demo %}
+  <details style="margin-top:18px; font-size:0.8rem; color:var(--color-texto-sec); background:#F8FAFC; padding:10px 12px; border-radius:8px; border:1px solid var(--color-borde);">
+    <summary style="cursor:pointer; font-weight:700;">Usuarios de prueba</summary>
+    <ul style="margin:8px 0 0; padding-left:18px;">
+      <li><strong>Corredora Andina S.A.:</strong> <span class="mono">corredor1</span> / <span class="mono">#NuamCorredor1!</span></li>
+      <li><strong>Corredora Pacífico Ltda.:</strong> <span class="mono">corredor2</span> / <span class="mono">#NuamCorredor2!</span></li>
+      <li><strong>Administrador:</strong> <span class="mono">admin_nuam</span> / <span class="mono">#NuamAdmin2026!</span></li>
+    </ul>
+  </details>
+  {% endif %}
+</div>
+{% endblock %}

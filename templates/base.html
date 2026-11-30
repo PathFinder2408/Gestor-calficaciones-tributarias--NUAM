@@ -1,0 +1,81 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Mantenedor de Calificaciones Tributarias - nuam{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/nuam.css' %}" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand-group">
+        <img src="{% static 'img/logo_nuam_dark.svg' %}" alt="nuam" />
+        <span class="brand-divider"></span>
+        <span class="brand-subtitle">Mantenedor de Calificaciones Tributarias</span>
+        <span class="brand-pill">DJ 1948</span>
+      </div>
+
+      {% if user.is_authenticated %}
+      <div class="user-session-box">
+        <span>Usuario: <strong>{{ user.username }}</strong></span>
+        {% if user.perfil.rol == 'CORREDOR' and user.perfil.corredor %}
+          <span class="role-chip">{{ user.perfil.corredor.razon_social }}</span>
+        {% elif user.perfil.rol == 'ADMINISTRADOR' %}
+          <span class="role-chip">ADMINISTRADOR</span>
+        {% endif %}
+        <form method="post" action="{% url 'logout' %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm">Cerrar sesión</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if user.is_authenticated and user.perfil %}
+  <nav class="role-nav" aria-label="Menú principal">
+    <div class="role-nav-inner">
+      {% if user.perfil.rol == 'CORREDOR' %}
+        <a href="{% url 'mantenedor' %}" class="{% if nav_activo == 'mantenedor' %}active{% endif %}">
+          Mantenedor
+        </a>
+        <a href="{% url 'ingresar_paso1' %}" class="{% if nav_activo == 'ingresar' %}active{% endif %}">
+          Ingresar calificación
+        </a>
+        <a href="{% url 'carga_masiva' %}" class="{% if nav_activo == 'carga' %}active{% endif %}">
+          Carga masiva CSV
+        </a>
+        <a href="{% url 'auditoria' %}" class="{% if nav_activo == 'auditoria' %}active{% endif %}">
+          Auditoría
+        </a>
+      {% elif user.perfil.rol == 'ADMINISTRADOR' %}
+        <a href="{% url 'usuarios_roles' %}" class="{% if nav_activo == 'usuarios' %}active{% endif %}">
+          Usuarios y roles
+        </a>
+        <a href="{% url 'auditoria' %}" class="{% if nav_activo == 'auditoria' %}active{% endif %}">
+          Auditoría
+        </a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endif %}
+
+  <main class="app-main">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-error{% elif message.tags == 'warning' %}alert-warning{% else %}alert-success{% endif %}" role="alert">
+          <div>{{ message }}</div>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="app-footer">
+    nuam - Mantenedor de Calificaciones Tributarias (DJ 1948)
+  </footer>
+</body>
+</html>

@@ -8,9 +8,12 @@
 
 ## 1. Protocolo de aplicación ejecutado
 
-1. **Preparación limpia:** Inicialización de esquema relacional mediante migraciones `0001_initial` (9 tablas en 3FN, restricciones `CHECK` e índices únicos parciales) y `0002_trigger_suma_factores`, seguida de la carga reproducible `python manage.py seed_nuam` (2 corredoras, 3 cuentas por rol y calificaciones base).
-2. **Niveles cubiertos:** Pruebas unitarias de precisión decimal (`PU`), seguridad y control de acceso (`PS`), integración funcional extremo a extremo y cola Outbox (`PI`), valores de borde (`PB`) y pruebas de estrés y rendimiento (`PE`).
-3. **Criterio de aceptación:** Retorno `OK` en las 29 pruebas automatizadas, cero errores `HTTP 500`, cero fugas de datos entre corredoras y persistencia verificada en PostgreSQL 18.
+1. **Preparación limpia sobre `main` (`v1.0-eva3`):** Inicialización de esquema relacional mediante migraciones `0001_initial` (9 tablas en 3FN, restricciones `CHECK` e índices únicos parciales) y `0002_trigger_suma_factores`, seguida de la carga reproducible `python manage.py seed_nuam` (2 corredoras, 3 cuentas por rol y calificaciones base).
+2. **Principio de prueba cruzada (quien programa no prueba su propio módulo):**
+   - Módulos de cálculo decimal, carga CSV, seguridad y base de datos (implementados por **Francisco Santander**) ejecutados y verificados por **Marco Contreras** y **Ricardo Veas**.
+   - Vistas de login, grilla `sticky`, asistente en 3 pasos y diálogos de confirmación (implementadas por **Ricardo Veas**) ejecutadas y verificadas por **Marco Contreras** y **Francisco Santander**.
+3. **Niveles cubiertos:** Pruebas unitarias de precisión decimal (`PU`), seguridad y control de acceso (`PS`), integración funcional extremo a extremo y cola Outbox (`PI`), valores de borde (`PB`), pruebas de estrés/rendimiento (`PE`) y usabilidad con pares de otro grupo.
+4. **Criterio de aceptación:** Retorno `OK` en las 29 pruebas automatizadas, cero errores `HTTP 500`, cero fugas de datos entre corredoras y persistencia verificada en PostgreSQL 18.
 
 ---
 
@@ -71,24 +74,21 @@
 
 ---
 
-## 3. Análisis de discrepancias detectadas durante la validación y sus causas
+## 3. Registro priorizado de defectos y discrepancias (Ciclo 1 -> Ciclo 2)
 
-Al comparar los resultados esperados del diseño inicial (Unidad 2) con el comportamiento obtenido en las primeras corridas sobre datos reales (Ciclo 1 de pruebas), se identificaron y resolvieron cuatro discrepancias técnicas:
+Al comparar los resultados esperados del diseño inicial (Unidad 2) con el comportamiento obtenido en las primeras corridas sobre datos reales (Ciclo 1 de pruebas), se registraron, priorizaron por severidad y verificaron los siguientes cuatro hallazgos:
 
-1. **Discrepancia D-01 - Suma `1,00000001` por redondeo simultáneo en montos legítimos (Fila 7 `VINA-VALLE` del CSV de prueba):**
-   - *Esperado en diseño:* Que toda distribución válida de montos produjera factores cuya suma redondeada fuera `<= 1,00000000`.
-   - *Obtenido en Ciclo 1:* En la fila 7 (`126616000`, `148849000`, `243806000` y `135466000`, divisor `654737000`), las cuatro divisiones individuales redondearon hacia arriba con `ROUND_HALF_UP`, arrojando `1,00000001` y provocando el rechazo de un dividendo contablemente válido.
-   - *Causa raíz y resolución:* Error de acumulación de redondeo simétrico independiente. Se incorporó en `calcular_factores_desde_montos` el ajuste determinista del residuo sobre el mayor factor del tramo `8..19` exclusivamente cuando se calcula desde `MONTOS`, manteniendo rechazo estricto cuando se ingresan `FACTORES` directos mayores a `1`.
-2. **Discrepancia D-02 - Rechazo total vs. grabación parcial controlada en lotes CSV mixtos:**
-   - *Esperado en diseño:* Transacción todo o nada que abortaba el archivo completo ante una sola fila errónea.
-   - *Obtenido al probar con el lote mixto de 33 filas:* En la operación real de una corredora, un lote anual suele combinar decenas de registros correctos con observaciones puntuales (como las 21 filas válidas y 12 erróneas del archivo de prueba).
-   - *Causa raíz y resolución:* Rigidez excesiva del flujo de negocio inicial. Se habilitó el estado `PARCIAL` con vista previa explícita que documenta cada fila rechazada en `error_carga` y permite confirmar únicamente las filas válidas.
-3. **Discrepancia D-03 - Bloqueo de `CREATE DATABASE` al ejecutar pruebas con rol de mínimo privilegio:**
-   - *Esperado en diseño:* Ejecución directa del comando `manage.py test` con el usuario `nuam_app`.
-   - *Obtenido en Ciclo 1:* PostgreSQL denegó la creación de `test_nuam_calificaciones` porque `nuam_app` fue creado correctamente con `NOCREATEDB`.
-   - *Causa raíz y resolución:* Conflicto entre el principio de mínimo privilegio operacional y el runner de pruebas de Django. Se configuró `settings.py` para usar base en memoria durante `manage.py test` por defecto y habilitar `DJANGO_TEST_POSTGRES=1` cuando se requiere probar directamente sobre PostgreSQL.
-4. **Discrepancia D-04 - Crecimiento lineal del tiempo de escritura en cargas masivas superiores a cientos de filas:**
-   - *Observación en pruebas de estrés (`PE-02`):* Aunque el uso de `bulk_create` por calificación cumple holgadamente para lotes de 300 a 2.000 filas, la iteración secuencial por evento incrementa linealmente el tiempo de bloqueo transaccional en lotes muy extensos.
+1. **`D-01` · Severidad: Alta · Caso asociado: `PU-09` / `PI-02` · Responsable: Francisco Santander · Estado: Corregido y re-probado**
+   - *Descripción:* Suma `1,00000001` por redondeo simultáneo en montos legítimos (Fila 7 `VINA-VALLE` del CSV de prueba) y corrección de transcripción de `F9` (`0,17400052`) y `F11` (`0,30322517`) del ejemplo HDU.
+   - *Causa raíz y resolución:* Acumulación de redondeo simétrico independiente (`ROUND_HALF_UP`) sobre divisor `654.737.000`. Se incorporó en `calcular_factores_desde_montos` el ajuste determinista de `0,00000001` sobre el mayor factor del tramo `8..19` únicamente al convertir desde `MONTOS`, manteniendo rechazo estricto cuando se ingresan `FACTORES` directos mayores a `1,00000000`.
+2. **`D-02` · Severidad: Media · Caso asociado: `PI-02` · Responsable: Francisco Santander · Estado: Corregido y re-probado**
+   - *Descripción:* Rechazo total vs. grabación parcial controlada en lotes CSV mixtos reales.
+   - *Causa raíz y resolución:* En la operación real de una corredora, un lote anual combina registros correctos con observaciones puntuales (21 válidas y 12 con error en el CSV oficial). Se habilitó el estado `PARCIAL` con vista previa auditable que persiste cada rechazo en `error_carga` y confirma las filas válidas.
+3. **`D-03` · Severidad: Media · Caso asociado: Suite completa · Responsable: Marco Contreras / Francisco Santander · Estado: Corregido y re-probado**
+   - *Descripción:* Bloqueo de `CREATE DATABASE` al ejecutar pruebas con el rol PostgreSQL de mínimo privilegio `nuam_app` (`NOCREATEDB`).
+   - *Causa raíz y resolución:* Conflicto entre el principio de mínimo privilegio operacional y la base temporal creada por el runner de pruebas. Se parametrizó `settings.py` para usar base aislada en memoria durante `manage.py test` y bandera `DJANGO_TEST_POSTGRES=1` para base dedicada.
+4. **`D-04` · Severidad: Baja · Caso asociado: `PE-02` · Responsable: Ricardo Veas / Marco Contreras · Estado: Documentado como limitación y mejora futura**
+   - *Descripción:* Escalamiento lineal del tiempo de escritura en lotes síncronos superiores a varios miles de filas (actualmente acotado a `MAX_FILAS_CSV = 2000` por archivo para evitar *timeouts* HTTP).
 
 ---
 

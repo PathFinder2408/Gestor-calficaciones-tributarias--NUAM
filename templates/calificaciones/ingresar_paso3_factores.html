@@ -118,7 +118,7 @@
       const entero = Math.floor(Math.abs(unidades) / ESCALA);
       const frac = String(Math.abs(unidades) % ESCALA).padStart(8, '0');
       const signo = unidades < 0 ? '-' : '';
-      spanValor.textContent = signo + entero + ',' + frac;
+      spanValor.textContent = (unidades === ESCALA) ? '1' : (signo + entero + ',' + frac);
       if (unidades > ESCALA || unidades < 0) {
         caja.className = 'alert alert-error';
         spanEstado.textContent = '(Supera el máximo permitido de 1,00000000)';

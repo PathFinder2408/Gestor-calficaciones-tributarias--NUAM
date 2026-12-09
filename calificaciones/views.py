@@ -67,6 +67,12 @@ def _session_key_modificar(id_calificacion: int) -> str:
     return f'wizard_modificar_calificacion_{id_calificacion}'
 
 
+def _formatear_factor_vista(valor: Decimal) -> str:
+    if valor == UNO:
+        return '1'
+    return f'{valor:.8f}'.replace('.', ',')
+
+
 def _serializar_estado_calificacion(cal: CalificacionTributaria) -> dict:
     cal.refresh_from_db()
     mapa_montos = {m.numero_columna: m.valor for m in cal.montos.all()}
@@ -287,7 +293,7 @@ def mantenedor_view(request):
             celdas.append(
                 {
                     'col': col,
-                    'texto': f'{val:.8f}'.replace('.', ','),
+                    'texto': _formatear_factor_vista(val),
                     'activo': val > CERO,
                 }
             )
@@ -296,7 +302,7 @@ def mantenedor_view(request):
             {
                 'calificacion': cal,
                 'valor_historico_coma': f'{cal.evento.valor_historico:.2f}'.replace('.', ','),
-                'suma_8_19_coma': f'{suma_base:.8f}'.replace('.', ','),
+                'suma_8_19_coma': _formatear_factor_vista(suma_base),
                 'factores_celdas': celdas,
             }
         )
@@ -917,7 +923,7 @@ def _procesar_paso3_factores(
                             valor_anterior=None,
                             valor_nuevo=valor_despues,
                         )
-                        suma_str = f'{suma_final:.8f}'.replace('.', ',')
+                        suma_str = _formatear_factor_vista(suma_final)
                         mensaje_exito = (
                             f'Calificación #{cal.id_calificacion} grabada para '
                             f'{evento_obj.instrumento} (Sec. {evento_obj.secuencia}) - '
@@ -942,7 +948,7 @@ def _procesar_paso3_factores(
             suma_valida_num = False
             break
 
-    suma_vista_coma = f'{suma_vista:.8f}'.replace('.', ',') if suma_valida_num else '-'
+    suma_vista_coma = _formatear_factor_vista(suma_vista) if suma_valida_num else '-'
     excede_uno = suma_valida_num and suma_vista > UNO
     if excede_uno and not error_paso3:
         alerta_redondeo = (
@@ -1020,7 +1026,7 @@ def detalle_calificacion_view(request, id_calificacion: int):
         {
             'numero_columna': f.numero_columna,
             'valor': f.valor,
-            'valor_coma': f'{f.valor:.8f}'.replace('.', ','),
+            'valor_coma': _formatear_factor_vista(f.valor),
         }
         for f in factores_qs
     ]
@@ -1092,7 +1098,7 @@ def carga_masiva_view(request):
                             'secuencia': fv.secuencia,
                             'fecha_pago': fv.fecha_pago,
                             'descripcion': fv.descripcion,
-                            'suma_8_19_coma': f'{fv.suma_8_19:.8f}'.replace('.', ','),
+                            'suma_8_19_coma': _formatear_factor_vista(fv.suma_8_19),
                             'accion_esperada': 'Actualizar existente' if es_actualizacion else 'Crear nueva',
                         }
                     )

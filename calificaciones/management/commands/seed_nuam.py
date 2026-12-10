@@ -33,7 +33,7 @@ class Command(BaseCommand):
         usuarios_demo = [
             ('corredor1', 'Marco', 'Contreras', 'marco.contreras11@inacapmail.cl', '#NuamCorredor1!', RolChoices.CORREDOR, c1),
             ('corredor2', 'Francisco', 'Santander', 'francisco.santander16@inacapmail.cl', '#NuamCorredor2!', RolChoices.CORREDOR, c2),
-            ('admin_nuam', 'Ricardo', 'Veas', 'ricardo.veas@inacapmail.cl', '#NuamAdmin2026!', RolChoices.ADMINISTRADOR, None),
+            ('admin_nuam', 'Administrador', 'TI nuam', 'soporte.ti@nuam-demo.cl', '#NuamAdmin2026!', RolChoices.ADMINISTRADOR, None),
         ]
 
         users_map = {}

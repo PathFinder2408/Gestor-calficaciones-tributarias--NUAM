@@ -4,9 +4,8 @@ Aplicación web desarrollada en Python y Django para registrar, validar y consul
 
 ## Integrantes y organización del equipo
 
-- **Marco Contreras** (`marco.contreras11@inacapmail.cl`) - Coordinación funcional, validación de reglas de negocio y plan de pruebas (QA).
-- **Francisco Santander** (`francisco.santander16@inacapmail.cl`) - Desarrollo backend, modelo de datos en PostgreSQL, cálculo decimal y carga CSV.
-- **Ricardo Veas** (`ricardo.veas@inacapmail.cl`) - Interfaces HTML/CSS responsivas, navegación por roles y configuración en servidor Linux.
+- **Marco Contreras** (`marco.contreras11@inacapmail.cl`) - Coordinación funcional (Product Owner), diseño UX/UI en Figma, validación de reglas de negocio y plan de pruebas (QA).
+- **Francisco Santander** (`francisco.santander16@inacapmail.cl`) - Desarrollo full-stack Django (backend e interfaces HTML/CSS), modelo de datos en PostgreSQL 18, cálculo decimal, carga CSV y despliegue Linux/Gunicorn.
 
 Flujo de trabajo en Git:
 - `main`: versión estable lista para demostración y despliegue, actualizada únicamente mediante integraciones desde `dev`.

@@ -9,9 +9,9 @@
 ## 1. Protocolo de aplicación ejecutado
 
 1. **Preparación limpia sobre `main` (`v1.0-eva3`):** Inicialización de esquema relacional mediante migraciones `0001_initial` (9 tablas en 3FN, restricciones `CHECK` e índices únicos parciales) y `0002_trigger_suma_factores`, seguida de la carga reproducible `python manage.py seed_nuam` (2 corredoras, 3 cuentas por rol y calificaciones base).
-2. **Principio de prueba cruzada (quien programa no prueba su propio módulo):**
-   - Módulos de cálculo decimal, carga CSV, seguridad y base de datos (implementados por **Francisco Santander**) ejecutados y verificados por **Marco Contreras** y **Ricardo Veas**.
-   - Vistas de login, grilla `sticky`, asistente en 3 pasos y diálogos de confirmación (implementadas por **Ricardo Veas**) ejecutadas y verificadas por **Marco Contreras** y **Francisco Santander**.
+2. **Principio de prueba cruzada (quien programa o diseña no valida su propio entregable):**
+   - Módulos de cálculo decimal, carga CSV, seguridad, base de datos y plantillas web (implementados por **Francisco Santander**) ejecutados y auditados por **Marco Contreras**.
+   - Especificación de casos límite, lotes CSV de prueba y consistencia con el prototipo UX/UI (elaborados por **Marco Contreras**) verificados en ejecución real por **Francisco Santander**.
 3. **Niveles cubiertos:** Pruebas unitarias de precisión decimal (`PU`), seguridad y control de acceso (`PS`), integración funcional extremo a extremo y cola Outbox (`PI`), valores de borde (`PB`), pruebas de estrés/rendimiento (`PE`) y usabilidad con pares de otro grupo.
 4. **Criterio de aceptación:** Retorno `OK` en las 29 pruebas automatizadas, cero errores `HTTP 500`, cero fugas de datos entre corredoras y persistencia verificada en PostgreSQL 18.
 
@@ -87,7 +87,7 @@ Al comparar los resultados esperados del diseño inicial (Unidad 2) con el compo
 3. **`D-03` · Severidad: Media · Caso asociado: Suite completa · Responsable: Marco Contreras / Francisco Santander · Estado: Corregido y re-probado**
    - *Descripción:* Bloqueo de `CREATE DATABASE` al ejecutar pruebas con el rol PostgreSQL de mínimo privilegio `nuam_app` (`NOCREATEDB`).
    - *Causa raíz y resolución:* Conflicto entre el principio de mínimo privilegio operacional y la base temporal creada por el runner de pruebas. Se parametrizó `settings.py` para usar base aislada en memoria durante `manage.py test` y bandera `DJANGO_TEST_POSTGRES=1` para base dedicada.
-4. **`D-04` · Severidad: Baja · Caso asociado: `PE-02` · Responsable: Ricardo Veas / Marco Contreras · Estado: Documentado como limitación y mejora futura**
+4. **`D-04` · Severidad: Baja · Caso asociado: `PE-02` · Responsable: Marco Contreras · Estado: Documentado como limitación y mejora futura**
    - *Descripción:* Escalamiento lineal del tiempo de escritura en lotes síncronos superiores a varios miles de filas (actualmente acotado a `MAX_FILAS_CSV = 2000` por archivo para evitar *timeouts* HTTP).
 
 ---
